@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duo Arena</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{--bg:#12142b;--card:#1d2046;--card2:#262a5a;--tx:#f2f3ff;--mu:#9aa0c8;--me:#ff6b81;--op:#4cc9f0;--ok:#7bd88f;--warn:#ffd166;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Nunito,ui-rounded,system-ui,sans-serif;font-weight:600}
+body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{width:100%;max-width:560px;flex:1;display:flex;flex-direction:column;padding:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+header{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl{font-weight:900;font-size:15px;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl b{font-size:26px;display:block;line-height:1}
+.pl.me{color:var(--me)}.pl.op{color:var(--op);text-align:right}
+.mid{text-align:center;color:var(--mu);font-size:13px;font-weight:800;flex:1}
+.mid b{color:var(--tx);font-size:15px;display:block}
+.bar{height:8px;border-radius:6px;background:#0d0f22;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;border-radius:6px;transition:width .15s}
+.bar.me i{background:var(--me)}.bar.op i{background:var(--op)}.bar.team i{background:var(--ok)}
+.lv{display:grid;gap:4px;margin-top:8px}
+.lv .bar{margin:0;height:6px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:0}
+h1{font-size:36px;font-weight:900;margin:0;text-align:center;letter-spacing:-.5px}
+h1 span{color:var(--me)}h1 em{color:var(--op);font-style:normal}
+h2{margin:0;font-size:26px;font-weight:900;text-align:center}
+p{margin:0;color:var(--mu);line-height:1.45;text-align:center}
+.card{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px}
+input{font:inherit;font-weight:800;font-size:18px;padding:13px 14px;border-radius:12px;border:2px solid var(--card2);background:#0d0f22;color:var(--tx);width:100%;text-align:center;user-select:text;-webkit-user-select:text}
+input:focus{outline:none;border-color:var(--op)}
+.btn{font:inherit;font-weight:900;font-size:18px;padding:15px 18px;border-radius:14px;border:0;color:#12142b;background:var(--me);cursor:pointer;width:100%}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--op)}.btn.ghost{background:var(--card2);color:var(--tx)}
+.btn:disabled{opacity:.45}
+.err{color:var(--warn);font-size:14px}
+.code{font-size:54px;font-weight:900;letter-spacing:8px;text-align:center;color:var(--warn)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{font:inherit;font-weight:800;padding:12px 8px;border-radius:12px;border:2px solid var(--card2);background:transparent;color:var(--mu);cursor:pointer;line-height:1.25}
+.seg button.on{border-color:var(--ok);color:var(--tx);background:var(--card2)}
+.big{font-size:84px;font-weight:900;text-align:center;line-height:1}
+.emo{font-size:64px;text-align:center}
+.stage{flex:1;display:flex;flex-direction:column;gap:12px;min-height:340px}
+.pad{flex:1;min-height:300px;border:0;border-radius:22px;font:inherit;font-weight:900;font-size:30px;color:#12142b;width:100%;cursor:pointer}
+.pad.wait{background:var(--me);color:#fff}.pad.go{background:var(--ok)}
+.tapbtn{background:var(--op);font-size:44px}.tapbtn:active{transform:scale(.97)}
+.arena{position:relative;flex:1;min-height:360px;background:var(--card);border-radius:22px;overflow:hidden}
+.dot{position:absolute;width:68px;height:68px;border-radius:50%;border:0;background:var(--warn);box-shadow:0 0 0 8px rgba(255,209,102,.25);transform:translate(-50%,-50%);cursor:pointer}
+.msg{text-align:center;font-weight:800;color:var(--mu);min-height:24px}
+.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.sp{border:0;border-radius:22px;background:var(--c);opacity:.35;min-height:140px;cursor:pointer;transition:opacity .1s,transform .1s}
+.sp.on{opacity:1;transform:scale(1.03)}
+.eq{font-size:52px;font-weight:900;text-align:center;padding:18px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font:inherit;font-size:32px;font-weight:900;padding:28px 8px;border-radius:18px;border:0;background:var(--card2);color:var(--tx);cursor:pointer}
+.opt:active{background:var(--op);color:#12142b}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;text-align:center;border-bottom:1px solid var(--card2)}
+th{color:var(--mu);font-weight:800;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+.win{color:var(--ok);font-weight:900}
+.small{font-size:13px;color:var(--mu)}
+.dotc{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--warn)}
+.dotc.ok{background:var(--ok)}
+</style>
+<header id="hud"></header>
+<main id="main"></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const ROUNDS = 5, GOAL = 650;
+let rm = null, name = '';
+let me = {host:0, gid:null, rdy:0, res:{}, inf:{}, live:0, game:null};
+let L = {phase:'start', myRes:{}, info:{}, round:0, gid:null, modePick:'vs'};
+let timers = [];
+const later = (f, ms) => { const id = setTimeout(f, ms); timers.push(id); return id; };
+const every = (f, ms) => { const id = setInterval(f, ms); timers.push(id); return id; };
+const clearT = () => { timers.forEach(i => { clearTimeout(i); clearInterval(i); }); timers = []; };
+function pub(p){ Object.assign(me, p); if (rm) rm.presence(p).catch(()=>{}); }
+try { name = localStorage.getItem('duo-name') || ''; } catch(e) {}
+
+/* ---------- minigry ---------- */
+function runReflex(box, rng, done){
+  box.innerHTML = '<button class="pad wait">Czekaj na zielony…</button>';
+  const pad = box.firstChild; let t0 = 0, over = false;
+  const end = (p, m) => { if (over) return; over = true; done(p, m); };
+  later(() => { pad.className = 'pad go'; pad.textContent = 'TERAZ!'; t0 = performance.now(); later(() => end(0, 'Za wolno'), 2500); }, 1500 + rng() * 3500);
+  pad.onpointerdown = () => {
+    if (!t0) return end(0, 'Falstart!');
+    const ms = Math.round(performance.now() - t0);
+    end(100 - (ms - 200) / 6, ms + ' ms');
+  };
+}
+function runTap(box, rng, done){
+  box.innerHTML = '<div class="msg" id="tl">Czas ruszy po pierwszym stuknięciu</div><button class="pad tapbtn">STUKAJ!</button><div class="big" id="tc">0</div>';
+  let n = 0, start = 0, over = false; const tc = $('#tc'), tl = $('#tl');
+  $('.tapbtn').onpointerdown = () => {
+    if (over) return;
+    if (!start) {
+      start = performance.now();
+      every(() => {
+        const left = 10 - (performance.now() - start) / 1000;
+        if (left <= 0 && !over) { over = true; done(Math.min(100, n * 2), n + ' stuknięć'); }
+        else tl.textContent = left.toFixed(1) + ' s';
+      }, 100);
+    }
+    n++; tc.textContent = n; pub({live: Math.min(100, n * 2)});
+  };
+}
+function runTargets(box, rng, done){
+  const N = 10, pts = [...Array(N)].map(() => ({x: 10 + rng() * 80, y: 10 + rng() * 80}));
+  box.innerHTML = '<div class="arena" id="ar"></div>';
+  const ar = $('#ar'); let i = 0; const t0 = performance.now();
+  const show = () => {
+    ar.innerHTML = '';
+    const b = document.createElement('button'); b.className = 'dot';
+    b.style.left = pts[i].x + '%'; b.style.top = pts[i].y + '%';
+    b.onpointerdown = e => {
+      e.preventDefault(); i++; pub({live: Math.round(i / N * 100)});
+      if (i >= N) { const s = (performance.now() - t0) / 1000; done(100 - (s - 5) * 10, s.toFixed(1) + ' s'); }
+      else show();
+    };
+    ar.appendChild(b);
+  };
+  show();
+}
+function runSimon(box, rng, done){
+  const cols = ['#ff6b81', '#4cc9f0', '#ffd166', '#7bd88f'], N = 6;
+  const seq = [...Array(N)].map(() => Math.floor(rng() * 4));
+  box.innerHTML = '<div class="msg" id="sm">Patrz uważnie…</div><div class="simon">' + cols.map((c, i) => `<button class="sp" data-i="${i}" style="--c:${c}"></button>`).join('') + '</div>';
+  const pads = [...box.querySelectorAll('.sp')]; let input = false, k = 0;
+  const flash = (i, ms) => { pads[i].classList.add('on'); later(() => pads[i].classList.remove('on'), ms); };
+  seq.forEach((s, idx) => later(() => flash(s, 450), 900 + idx * 750));
+  later(() => { input = true; $('#sm').textContent = 'Twoja kolej!'; }, 900 + N * 750);
+  pads.forEach(p => p.onpointerdown = () => {
+    if (!input) return;
+    const i = +p.dataset.i; flash(i, 200);
+    if (i === seq[k]) {
+      k++; pub({live: Math.round(k / N * 100)});
+      if (k >= N) { input = false; later(() => done(100, 'Bezbłędnie!'), 250); }
+    } else { input = false; later(() => done(k * 100 / N, k + ' z ' + N), 350); }
+  });
+}
+function runMath(box, rng, done){
+  const Q = [];
+  for (let q = 0; q < 5; q++) {
+    const t = Math.floor(rng() * 3); let a, b, ans, txt;
+    if (t === 0) { a = 10 + Math.floor(rng() * 80); b = 10 + Math.floor(rng() * 80); ans = a + b; txt = a + ' + ' + b; }
+    else if (t === 1) { a = 40 + Math.floor(rng() * 60); b = 10 + Math.floor(rng() * (a - 10)); ans = a - b; txt = a + ' − ' + b; }
+    else { a = 3 + Math.floor(rng() * 10); b = 3 + Math.floor(rng() * 10); ans = a * b; txt = a + ' × ' + b; }
+    const opts = new Set([ans]);
+    while (opts.size < 4) { const v = ans + [-10, -2, -1, 1, 2, 10, -3, 3][Math.floor(rng() * 8)]; if (v >= 0) opts.add(v); }
+    const arr = [...opts];
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    Q.push({txt, ans, arr});
+  }
+  let q = 0, ok = 0; const t0 = performance.now();
+  const show = () => {
+    const c = Q[q];
+    box.innerHTML = `<div class="msg">${q + 1} / 5</div><div class="eq">${c.txt} = ?</div><div class="opts">${c.arr.map(v => `<button class="opt" data-v="${v}">${v}</button>`).join('')}</div>`;
+    box.querySelectorAll('.opt').forEach(b => b.onpointerdown = () => {
+      if (+b.dataset.v === c.ans) ok++;
+      q++; pub({live: q * 20});
+      if (q >= 5) { const T = (performance.now() - t0) / 1000; done(ok * 18 + clamp(Math.round(20 - T), 0, 10), ok + '/5 w ' + T.toFixed(1) + ' s'); }
+      else show();
+    });
+  };
+  show();
+}
+const GAMES = [
+  {title:'Refleks', emo:'⚡', rules:'Czekaj, aż ekran zrobi się zielony, i stuknij jak najszybciej. Falstart to 0 punktów.', run:runReflex},
+  {title:'Klikacz', emo:'👆', rules:'Masz 10 sekund od pierwszego stuknięcia. Stukaj, ile się da!', run:runTap},
+  {title:'Łap kółka', emo:'🎯', rules:'Stukaj kółka, jak tylko się pojawią. Jest ich 10, liczy się czas.', run:runTargets},
+  {title:'Zapamiętaj kolejność', emo:'🧠', rules:'Patrz, jak świecą kolory, i powtórz sekwencję. Sześć kroków, jeden błąd kończy rundę.', run:runSimon},
+  {title:'Szybka matma', emo:'➗', rules:'Pięć działań. Wybierz dobry wynik, liczy się poprawność i tempo.', run:runMath}
+];
+
+/* ---------- stan pokoju ---------- */
+function view(){
+  if (!rm) return {};
+  const ps = rm.peers().filter(p => p.kind === 'viewer').sort((a, b) => a.peer < b.peer ? -1 : a.peer > b.peer ? 1 : 0);
+  const mine = ps.find(p => p.sameTab), others = ps.filter(p => !p.sameTab);
+  return {mine, opp: others[0], full: !!mine && ps.indexOf(mine) >= 2, n: ps.length};
+}
+const OPP = () => { const v = view(); return v.opp ? v.opp.presence || {} : null; };
+const oppRes = p => (p && p.gid === L.gid && p.res && typeof p.res === 'object') ? p.res : {};
+const oppInf = p => (p && p.gid === L.gid && p.inf && typeof p.inf === 'object') ? p.inf : {};
+function hostInfo(v, op){
+  let hostIsMe;
+  if (me.host && !op.host) hostIsMe = true;
+  else if (!me.host && op.host) hostIsMe = false;
+  else hostIsMe = v.mine ? v.mine.peer < v.opp.peer : true;
+  return {hostIsMe, game: hostIsMe ? me.game : op.game, hostName: hostIsMe ? name : op.name};
+}
+function tally(){
+  const o = oppRes(OPP()); let m = 0, t = 0, mw = 0, tw = 0;
+  for (let r = 1; r <= ROUNDS; r++) {
+    const a = L.myRes[r], b = o[r]; if (a == null || b == null) continue;
+    m += a; t += b;
+    if (a > b) mw += 3; else if (b > a) tw += 3; else { mw++; tw++; }
+  }
+  return {m, t, mw, tw, team: m + t};
+}
+
+function sync(){
+  if (!rm) return;
+  const v = view(), op = v.opp ? v.opp.presence || {} : null;
+  const inGame = ['intro','ready','count','play','wait','result','final'].includes(L.phase);
+  if (!v.opp && inGame) { clearT(); L.phase = 'gone'; return render(); }
+  if (v.opp && L.phase !== 'gone') {
+    const hg = hostInfo(v, op);
+    if (hg.game && hg.game.id !== L.gid) { startLocal(hg.game); return render(); }
+    if (L.phase === 'ready' && op.gid === L.gid && op.rdy >= L.round) return beginCount();
+    if (L.phase === 'wait' && oppRes(op)[L.round] != null) L.phase = 'result';
+  }
+  render();
+}
+function startLocal(g){
+  clearT();
+  L = {phase:'intro', gid:g.id, mode:g.mode, seed:g.seed, round:1, myRes:{}, info:{}, modePick:L.modePick, code:L.code};
+  pub({gid:g.id, rdy:0, res:{}, inf:{}, live:0});
+}
+function newGame(){
+  pub({game:{id: Math.random().toString(36).slice(2, 8), mode: L.modePick, seed: (Math.random() * 1e9) | 0}});
+  sync();
+}
+function beginCount(){
+  L.phase = 'count'; L.cd = 3; render();
+  const step = () => {
+    L.cd--;
+    if (L.cd > 0) { const e = $('#cd'); if (e) e.textContent = L.cd; later(step, 800); }
+    else { L.phase = 'play'; render(); }
+  };
+  later(step, 800);
+}
+function finish(pts, info){
+  clearT(); pts = Math.round(clamp(pts, 0, 100));
+  L.myRes[L.round] = pts; L.info[L.round] = info;
+  pub({res: {...L.myRes}, inf: {...L.info}, live: 0});
+  L.phase = oppRes(OPP())[L.round] != null ? 'result' : 'wait';
+  render();
+}
+
+/* ---------- widoki ---------- */
+function renderHud(){
+  const v = view(), op = v.opp ? v.opp.presence || {} : null, hud = $('#hud');
+  if (L.phase === 'start') { hud.style.display = 'none'; return; }
+  hud.style.display = '';
+  const t = tally(), coop = L.mode === 'coop', inGame = L.gid && L.phase !== 'lobby';
+  const oname = op ? esc(op.name || 'Gracz 2') : '…';
+  const mine = coop ? t.m : t.mw, theirs = coop ? t.t : t.tw;
+  let mid;
+  if (!inGame) mid = '<b>Lobby</b>pokój ' + esc(L.code || '').toUpperCase();
+  else if (coop) mid = `<b>Razem ${t.team} / ${GOAL}</b>runda ${Math.min(L.round, ROUNDS)} z ${ROUNDS}`;
+  else mid = `<b>Runda ${Math.min(L.round, ROUNDS)} z ${ROUNDS}</b>wygrana rundy = 3 pkt`;
+  let h = `<div class="row"><div class="pl me">${esc(name)}<b>${inGame ? mine : '·'}</b></div><div class="mid">${mid}</div><div class="pl op">${oname}<b>${inGame ? theirs : '·'}</b></div></div>`;
+  if (inGame && coop) h += `<div class="bar team"><i style="width:${clamp(t.team / GOAL * 100, 0, 100)}%"></i></div>`;
+  if (L.phase === 'play') h += `<div class="lv"><div class="bar me"><i style="width:${me.live || 0}%"></i></div><div class="bar op"><i style="width:${(op && op.live) || 0}%"></i></div></div>`;
+  hud.innerHTML = h;
+}
+function render(){
+  const v = view(), op = v.opp ? v.opp.presence || {} : null;
+  const key = [L.phase, L.round, L.gid, v.opp ? 1 : 0, op && op.name, me.host, L.mode, L.err, v.full].join('|');
+  renderHud();
+  if (key === L.key) return;
+  L.key = key;
+  const m = $('#main'); m.innerHTML = '';
+  ({start:vStart, lobby:vLobby, intro:vIntro, ready:vIntro, count:vCount, play:vPlay, wait:vWait, result:vResult, final:vFinal, gone:vGone})[L.phase](m, v, op);
+}
+function vStart(m){
+  m.innerHTML = `<h1><span>Duo</span> <em>Arena</em></h1>
+  <p>Pięć szybkich minigier dla dwóch osób. Rywalizujcie albo grajcie razem o wspólny wynik.</p>
+  <div class="card"><input id="nm" maxlength="14" placeholder="Twoje imię" value="${esc(name)}" autocomplete="off">
+  <button class="btn" id="mk">Stwórz pokój</button>
+  <p class="small">albo dołącz do pokoju drugiej osoby</p>
+  <input id="cd" maxlength="8" placeholder="KOD POKOJU" autocomplete="off" autocapitalize="characters">
+  <button class="btn alt" id="jn">Dołącz</button>
+  ${L.err ? `<div class="err">${esc(L.err)}</div>` : ''}</div>`;
+  const getName = () => { name = $('#nm').value.trim().slice(0, 14); if (!name) { L.err = 'Wpisz najpierw swoje imię.'; L.key = ''; render(); return false; } try { localStorage.setItem('duo-name', name); } catch(e) {} return true; };
+  $('#mk').onclick = () => { if (!getName()) return; const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 5; i++) c += a[Math.floor(Math.random() * a.length)]; enter(c, 1); };
+  $('#jn').onclick = () => { if (!getName()) return; const c = $('#cd').value.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 3) { L.err = 'Wpisz kod pokoju od drugiej osoby.'; L.key = ''; render(); return; } enter(c, 0); };
+}
+
+/* ---------- łączność P2P (PeerJS, bez kont) ---------- */
+function peerRoom(code, isHost){
+  return new Promise((resolve, reject) => {
+    const hs = new Set(), myId = 'm' + Math.random().toString(36).slice(2, 8), st = {}; st[myId] = {};
+    let conn = null, oppId = null, peer = null, settled = false;
+    const fire = () => setTimeout(() => hs.forEach(h => h()), 0);
+    const fail = e => { if (!settled) { settled = true; try { peer && peer.destroy(); } catch(x) {} reject(e); } };
+    const wire = c => {
+      conn = c;
+      const hello = () => { c.send({id: myId, p: st[myId], full: 1}); if (!settled) { settled = true; resolve(rm); } };
+      if (c.open) hello(); else c.on('open', hello);
+      c.on('data', m => {
+        if (!m || typeof m.id !== 'string') return;
+        oppId = m.id; st[m.id] = m.full ? (m.p || {}) : Object.assign({}, st[m.id] || {}, m.p);
+        fire();
+      });
+      c.on('close', () => { if (oppId) delete st[oppId]; oppId = null; conn = null; fire(); });
+    };
+    const rm = {
+      presence: async p => {
+        for (const k in p) { if (p[k] === null) delete st[myId][k]; else st[myId][k] = p[k]; }
+        if (conn && conn.open) conn.send({id: myId, p});
+        fire();
+      },
+      peers: () => Object.keys(st).map(id => ({peer: id, sameTab: id === myId, isMe: id === myId, kind: 'viewer', guest: false, presence: st[id]})),
+      onPeers: h => { hs.add(h); return () => hs.delete(h); },
+      leave: async () => { try { peer.destroy(); } catch(e) {} }
+    };
+    try { peer = isHost ? new Peer('duoarena-' + code) : new Peer(); } catch(e) { return fail(e); }
+    peer.on('error', e => fail(e));
+    if (isHost) {
+      peer.on('open', () => { if (!settled) { settled = true; resolve(rm); } });
+      peer.on('connection', c => { if (conn) { c.on('open', () => c.close()); return; } wire(c); });
+    } else {
+      peer.on('open', () => wire(peer.connect('duoarena-' + code, {reliable: true})));
+      setTimeout(() => fail({type: 'timeout'}), 12000);
+    }
+  });
+}
+async function enter(code, host){
+  L.err = '';
+  try { if (typeof Peer === 'undefined') throw {type: 'nopeer'}; rm = await peerRoom(code, !!host); }
+  catch(e) {
+    const t = e && e.type;
+    L.err = t === 'peer-unavailable' || t === 'timeout' ? 'Nie znaleziono takiego pokoju. Sprawdź kod i upewnij się, że druga osoba już go stworzyła.'
+      : t === 'unavailable-id' ? 'Ten kod jest już zajęty, spróbuj jeszcze raz.'
+      : 'Nie udało się połączyć (' + (t || 'błąd') + '). Sprawdź internet.';
+    L.key = ''; return render();
+  }
+  me = {host, gid:null, rdy:0, res:{}, inf:{}, live:0, game:null, name};
+  L = {phase:'lobby', code, myRes:{}, info:{}, round:0, gid:null, modePick:'vs'};
+  await rm.presence({name, host, gid:null, rdy:0, res:{}, inf:{}, live:0});
+  rm.onPeers(sync); render();
+}
+function vLobby(m, v, op){
+  if (v.full) { m.innerHTML = '<h2>Pokój jest pełny</h2><p>W tym pokoju grają już dwie osoby.</p>'; return; }
+  let h = `<p>Kod pokoju</p><div class="code">${esc(L.code).toUpperCase()}</div>`;
+  if (!v.opp) {
+    h += `<p>Czekam na drugą osobę. Niech otworzy tę samą stronę i wpisze kod.</p>${me.host ? '<button class="btn ghost" id="cp">Skopiuj kod</button>' : ''}`;
+  } else {
+    const hg = hostInfo(v, op);
+    h += `<h2><span style="color:var(--op)">${esc(op.name || 'Gracz 2')}</span> jest w pokoju</h2>`;
+    if (hg.hostIsMe) {
+      h += `<div class="seg"><button data-m="vs" class="${L.modePick === 'vs' ? 'on' : ''}">⚔️ Rywalizacja<br><span class="small">kto wygra więcej rund</span></button><button data-m="coop" class="${L.modePick === 'coop' ? 'on' : ''}">🤝 Razem<br><span class="small">wspólny cel ${GOAL} pkt</span></button></div><button class="btn" id="go">Start!</button>`;
+    } else h += `<p>Czekamy, aż <b>${esc(hg.hostName || 'gospodarz')}</b> wystartuje grę.</p>`;
+  }
+  h += '<button class="btn ghost" id="lv">Wyjdź</button>';
+  m.innerHTML = h;
+  const cp = $('#cp'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(L.code.toUpperCase()); cp.textContent = 'Skopiowano'; } catch(e) {} };
+  m.querySelectorAll('.seg button').forEach(b => b.onclick = () => { L.modePick = b.dataset.m; m.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); });
+  const go = $('#go'); if (go) go.onclick = newGame;
+  $('#lv').onclick = leave;
+}
+async function leave(){ clearT(); try { await rm.leave(); } catch(e) {} rm = null; L = {phase:'start', myRes:{}, info:{}, round:0, gid:null, modePick:'vs'}; render(); }
+function vIntro(m){
+  const g = GAMES[L.round - 1], wait = L.phase === 'ready';
+  m.innerHTML = `<p>Runda ${L.round} z ${ROUNDS}</p><div class="emo">${g.emo}</div><h2>${g.title}</h2><p>${g.rules}</p>
+  <button class="btn" id="rd" ${wait ? 'disabled' : ''}>${wait ? 'Czekam na drugą osobę…' : 'Gotowy!'}</button>`;
+  $('#rd').onclick = () => { L.phase = 'ready'; pub({rdy: L.round}); sync(); };
+}
+function vCount(m){ m.innerHTML = `<p>${GAMES[L.round - 1].title}</p><div class="big" id="cd">${L.cd}</div>`; }
+function vPlay(m){
+  const box = document.createElement('div'); box.className = 'stage'; m.appendChild(box);
+  GAMES[L.round - 1].run(box, mulberry((L.seed ^ (L.round * 7919)) >>> 0), finish);
+}
+function vWait(m){ m.innerHTML = '<div class="emo">⏳</div><h2>Twój wynik jest już zapisany</h2><p>Czekam, aż druga osoba skończy rundę…</p>'; }
+function vResult(m){
+  const op = OPP(), a = L.myRes[L.round], b = oppRes(op)[L.round], coop = L.mode === 'coop';
+  const inf = oppInf(op)[L.round];
+  let head;
+  if (coop) head = `Razem ${a + b} pkt`;
+  else head = a > b ? '🏆 Ta runda jest Twoja!' : b > a ? 'Ta runda dla ' + esc(op.name || 'drugiej osoby') : 'Remis!';
+  const last = L.round >= ROUNDS;
+  m.innerHTML = `<h2>${head}</h2><div class="card"><table><tr><th></th><th>Wynik</th><th>Szczegóły</th></tr>
+  <tr><td style="color:var(--me)">${esc(name)}</td><td class="${!coop && a > b ? 'win' : ''}">${a}</td><td>${esc(L.info[L.round])}</td></tr>
+  <tr><td style="color:var(--op)">${esc(op.name || 'Gracz 2')}</td><td class="${!coop && b > a ? 'win' : ''}">${b}</td><td>${esc(inf)}</td></tr></table></div>
+  <button class="btn" id="nx">${last ? 'Wyniki końcowe' : 'Dalej'}</button>`;
+  $('#nx').onclick = () => { L.round++; L.phase = L.round > ROUNDS ? 'final' : 'intro'; if (L.phase === 'final') L.round = ROUNDS + 1; render(); };
+}
+function vFinal(m, v, op){
+  const t = tally(), coop = L.mode === 'coop', o = oppRes(op), oi = oppInf(op);
+  let head, sub = '';
+  if (coop) {
+    head = t.team >= 800 ? '🌟 Gwiazdy areny!' : t.team >= GOAL ? '🎉 Cel osiągnięty!' : 'Prawie! Spróbujcie jeszcze raz';
+    sub = `Razem ${t.team} z ${GOAL} wymaganych punktów.`;
+  } else {
+    head = t.mw > t.tw ? '🏆 Wygrywasz!' : t.tw > t.mw ? esc(op.name || 'Druga osoba') + ' wygrywa!' : 'Remis!';
+    sub = `${t.mw} : ${t.tw} w punktach za rundy (surowe punkty ${t.m} : ${t.t})`;
+  }
+  const rows = GAMES.map((g, i) => `<tr><td>${g.emo} ${g.title}</td><td class="${!coop && L.myRes[i+1] > o[i+1] ? 'win' : ''}">${L.myRes[i+1] ?? '–'}</td><td class="${!coop && o[i+1] > L.myRes[i+1] ? 'win' : ''}">${o[i+1] ?? '–'}</td></tr>`).join('');
+  const hg = hostInfo(v, op);
+  m.innerHTML = `<h2>${head}</h2><p>${sub}</p><div class="card"><table><tr><th></th><th>${esc(name)}</th><th>${esc(op.name || 'Gracz 2')}</th></tr>${rows}</table></div>
+  ${hg.hostIsMe ? `<div class="seg"><button data-m="vs" class="${L.modePick === 'vs' ? 'on' : ''}">⚔️ Rywalizacja</button><button data-m="coop" class="${L.modePick === 'coop' ? 'on' : ''}">🤝 Razem</button></div><button class="btn" id="ag">Jeszcze raz!</button>` : `<p>Czekamy, aż <b>${esc(hg.hostName || 'gospodarz')}</b> zacznie kolejną grę.</p>`}
+  <button class="btn ghost" id="lv">Wyjdź</button>`;
+  m.querySelectorAll('.seg button').forEach(b => b.onclick = () => { L.modePick = b.dataset.m; m.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); });
+  const ag = $('#ag'); if (ag) ag.onclick = newGame;
+  $('#lv').onclick = leave;
+}
+function vGone(m){
+  m.innerHTML = '<div class="emo">👋</div><h2>Druga osoba wyszła</h2><p>Połączenie zostało przerwane. Możesz wrócić do lobby i poczekać, aż wróci.</p><button class="btn" id="bk">Wróć do lobby</button><button class="btn ghost" id="lv">Wyjdź</button>';
+  $('#bk').onclick = () => { L.phase = 'lobby'; L.myRes = {}; L.info = {}; L.round = 0; render(); };
+  $('#lv').onclick = leave;
+}
+render();
+</script>
+</body>
+</html>
